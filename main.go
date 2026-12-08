@@ -23,7 +23,7 @@ func run(ctx context.Context, client *sdk.Client) error {
 		kong.Name("setup-rust"),
 		kong.Description("Install a Rust toolchain with rustup and put cargo and rustc on PATH."),
 		kong.UsageOnError(),
-		functionyaml.Embed(),
+		functionyaml.Embed(outputs...),
 	)
 	kCtx.BindTo(ctx, (*context.Context)(nil))
 	kCtx.Bind(client)

@@ -20,6 +20,8 @@ func TestCLI_InstallsRustupThenStable(t *testing.T) {
 		"rustup default stable",
 		"rustup override set stable",
 		"rustup show active-toolchain",
+		"rustup run stable rustc -vV",
+		"rustup which --toolchain stable rustc",
 	})
 	assert.Assert(t, strings.Contains(out, "toolchain stable is active"), "got: %s", out)
 	assert.Assert(t, strings.Contains(out, "cargo and rustc resolve from "+j.sandbox.BinDir), "got: %s", out)
@@ -53,6 +55,8 @@ func TestCLI_InstallsWhatTheToolchainFileNames(t *testing.T) {
 		"rustup toolchain install",
 		"rustup show active-toolchain",
 		"rustup default 1.83",
+		"rustup run 1.83 rustc -vV",
+		"rustup which --toolchain 1.83 rustc",
 	})
 	assert.Equal(t, j.later(j.wd, "cargo", "--version"), "cargo 1.0.0-fake (1.83)")
 }
@@ -101,6 +105,8 @@ func TestCLI_UsesTheRustupAlreadyOnPath(t *testing.T) {
 		"rustup toolchain install stable --profile minimal --no-self-update",
 		"rustup override set stable",
 		"rustup show active-toolchain",
+		"rustup run stable rustc -vV",
+		"rustup which --toolchain stable rustc",
 	})
 	assert.Equal(t, j.later(t.TempDir(), "cargo", "--version"), "cargo 1.0.0-fake (1.80)",
 		"the image's own default toolchain is left as it was")

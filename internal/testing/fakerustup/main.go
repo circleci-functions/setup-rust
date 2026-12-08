@@ -68,7 +68,9 @@ func rustup(args []string) int {
 	case "default":
 		writeFile(filepath.Join(rustupHome(), "default"), arg(args, 1))
 	case "run":
-		fmt.Printf("rustc 1.0.0-fake\ncommit-hash: %x\ncommit-date: 2026-01-01\n", arg(args, 1))
+		fmt.Printf("rustc 1.0.0-fake\nrelease: 1.0.0-fake\ncommit-hash: %x\ncommit-date: 2026-01-01\n", arg(args, 1))
+	case "which":
+		fmt.Println(filepath.Join(rustupHome(), "toolchains", arg(args, 2), "bin", exe("rustc")))
 	}
 	return 0
 }

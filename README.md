@@ -125,6 +125,35 @@ on jobs that build the same way to have them share one:
       cache-shared-key: rust
 ```
 
+## Outputs
+
+Give the step an `id` to read these in later steps with
+`${{ steps.<id>.outputs.<name> }}`. They are set once the toolchain is
+installed.
+
+| Output | Type | Description |
+|---|---|---|
+| `version` | string | Exact rustc version of the installed toolchain, such as `1.99.1`, whether you asked for `stable`, `1.99` or a toolchain file. |
+| `path` | string | Root directory of the installed toolchain, the rustup toolchain directory holding `bin/rustc`. |
+| `toolchain` | string | Full name of the installed toolchain as rustup resolved it, such as `stable-x86_64-unknown-linux-gnu`. |
+
+The version says what `stable` turned out to be, which makes it a good cache
+key for anything built with the compiler:
+
+```yaml
+- setup-rust:
+    id: rust
+- restore_cache:
+    keys:
+      - bindgen-${{ steps.rust.outputs.version }}-{{ checksum "Cargo.lock" }}
+      - bindgen-${{ steps.rust.outputs.version }}-
+- run: cargo install --locked bindgen-cli
+- save_cache:
+    key: bindgen-${{ steps.rust.outputs.version }}-{{ checksum "Cargo.lock" }}
+    paths:
+      - ~/.cargo/bin
+```
+
 ## How it gets onto PATH
 
 When the image already has rustup on `PATH`, as `cimg/rust` does, setup-rust
