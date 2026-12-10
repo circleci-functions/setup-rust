@@ -137,21 +137,14 @@ installed.
 | `path` | string | Root directory of the installed toolchain, the rustup toolchain directory holding `bin/rustc`. |
 | `toolchain` | string | Full name of the installed toolchain as rustup resolved it, such as `stable-x86_64-unknown-linux-gnu`. |
 
-The version says what `stable` turned out to be, which makes it a good cache
-key for anything built with the compiler:
+The version says what `stable` turned out to be, which makes it useful in
+anything that records or depends on the compiler, such as a build label:
 
 ```yaml
 - setup-rust:
     id: rust
-- restore_cache:
-    keys:
-      - bindgen-${{ steps.rust.outputs.version }}-{{ checksum "Cargo.lock" }}
-      - bindgen-${{ steps.rust.outputs.version }}-
-- run: cargo install --locked bindgen-cli
-- save_cache:
-    key: bindgen-${{ steps.rust.outputs.version }}-{{ checksum "Cargo.lock" }}
-    paths:
-      - ~/.cargo/bin
+- run: cargo build --release
+- run: tar -czf "app-rustc-${{ steps.rust.outputs.version }}.tar.gz" -C target/release app
 ```
 
 ## How it gets onto PATH
