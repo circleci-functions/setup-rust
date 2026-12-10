@@ -1,7 +1,7 @@
 // Command fakerustup stands in for rustup-init, rustup and rustup's proxies in
 // tests, telling them apart by the name it runs as. rustup run reports a
 // compiler whose commit hash is the toolchain name, hex encoded. It records every call in
-// $FAKERUSTUP_LOG, keeps the toolchains it "installs" as directories under
+// $FAKERUSTUP_LOG, makes rustup which exit with $FAKERUSTUP_WHICH_EXIT, keeps the toolchains it "installs" as directories under
 // RUSTUP_HOME, and resolves the active toolchain the way rustup does: a
 // directory override, else a toolchain file, else the default.
 package main
@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 )
 
@@ -70,6 +71,9 @@ func rustup(args []string) int {
 	case "run":
 		fmt.Printf("rustc 1.0.0-fake\nrelease: 1.0.0-fake\ncommit-hash: %x\ncommit-date: 2026-01-01\n", arg(args, 1))
 	case "which":
+		if code, _ := strconv.Atoi(os.Getenv("FAKERUSTUP_WHICH_EXIT")); code != 0 {
+			return code
+		}
 		fmt.Println(filepath.Join(rustupHome(), "toolchains", arg(args, 2), "bin", exe("rustc")))
 	}
 	return 0

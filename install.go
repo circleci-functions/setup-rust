@@ -71,7 +71,8 @@ func (c *cli) Run(ctx context.Context, client *sdk.Client) error {
 
 	info, err := toolchain.Inspect(ctx, r, dir, active)
 	if err != nil {
-		return err
+		logf("warning: outputs not set: %v", err)
+		return nil
 	}
 	return setOutputs(ctx, client, info)
 }

@@ -134,3 +134,15 @@ func realPath(t *testing.T, p string) string {
 	assert.NilError(t, err)
 	return r
 }
+
+func TestCLI_InspectFailureWarnsAndSetsNoOutputs(t *testing.T) {
+	j := newJob(t)
+	j.env["FAKERUSTUP_WHICH_EXIT"] = "1"
+
+	out, err := j.run()
+	assert.NilError(t, err, "got: %s", out)
+	assert.Assert(t, strings.Contains(out, "warning: outputs not set"), "got: %s", out)
+	assert.Assert(t, slices.Contains(j.calls(), "rustup which --toolchain stable rustc"), "got: %v", j.calls())
+	assert.DeepEqual(t, j.sandbox.Cache.Outputs(), map[string]any{})
+	assert.Equal(t, j.later(j.wd, "cargo", "--version"), "cargo 1.0.0-fake (stable)")
+}
