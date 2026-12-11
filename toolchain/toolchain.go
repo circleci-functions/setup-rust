@@ -4,6 +4,7 @@
 package toolchain
 
 import (
+	"bufio"
 	"cmp"
 	"context"
 	"errors"
@@ -151,4 +152,51 @@ func Active(ctx context.Context, r Runner, dir string) (string, error) {
 		return "", errors.New("rustup show active-toolchain printed nothing")
 	}
 	return fields[0], nil
+}
+
+// Info describes an installed toolchain.
+type Info struct {
+	// Name is the full name rustup resolved, such as
+	// stable-x86_64-unknown-linux-gnu.
+	Name string
+	// Version is the exact release of its rustc, such as 1.83.0.
+	Version string
+	// Path is the toolchain's root directory, the one holding bin/rustc.
+	Path string
+}
+
+// Inspect reports the exact version and root directory of the toolchain
+// called name, which Active returns.
+func Inspect(ctx context.Context, r Runner, dir, name string) (Info, error) {
+	verbose, err := r.Output(ctx, dir, "run", name, "rustc", "-vV")
+	if err != nil {
+		return Info{}, err
+	}
+	version, err := Release(verbose)
+	if err != nil {
+		return Info{}, err
+	}
+	rustc, err := r.Output(ctx, dir, "which", "--toolchain", name, "rustc")
+	if err != nil {
+		return Info{}, err
+	}
+	rustc = strings.TrimSpace(rustc)
+	if rustc == "" {
+		return Info{}, errors.New("rustup which rustc printed nothing")
+	}
+	return Info{Name: name, Version: version, Path: filepath.Dir(filepath.Dir(rustc))}, nil
+}
+
+// Release returns the release line of rustc -vV output, such as 1.83.0 or
+// 1.85.0-nightly.
+func Release(verbose string) (string, error) {
+	sc := bufio.NewScanner(strings.NewReader(verbose))
+	for sc.Scan() {
+		if k, v, ok := strings.Cut(sc.Text(), ": "); ok && k == "release" {
+			if v = strings.TrimSpace(v); v != "" {
+				return v, nil
+			}
+		}
+	}
+	return "", errors.New("rustc -vV reported no release")
 }

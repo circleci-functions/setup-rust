@@ -125,6 +125,28 @@ on jobs that build the same way to have them share one:
       cache-shared-key: rust
 ```
 
+## Outputs
+
+Give the step an `id` to read these in later steps with
+`${{ steps.<id>.outputs.<name> }}`. They are set once the toolchain is
+installed.
+
+| Output | Type | Description |
+|---|---|---|
+| `version` | string | Exact rustc version of the installed toolchain, such as `1.99.1`, whether you asked for `stable`, `1.99` or a toolchain file. |
+| `path` | string | Root directory of the installed toolchain, the rustup toolchain directory holding `bin/rustc`. |
+| `toolchain` | string | Full name of the installed toolchain as rustup resolved it, such as `stable-x86_64-unknown-linux-gnu`. |
+
+The version says what `stable` turned out to be, which makes it useful in
+anything that records or depends on the compiler, such as a build label:
+
+```yaml
+- setup-rust:
+    id: rust
+- run: cargo build --release
+- run: tar -czf "app-rustc-${{ steps.rust.outputs.version }}.tar.gz" -C target/release app
+```
+
 ## How it gets onto PATH
 
 When the image already has rustup on `PATH`, as `cimg/rust` does, setup-rust

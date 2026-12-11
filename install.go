@@ -68,7 +68,13 @@ func (c *cli) Run(ctx context.Context, client *sdk.Client) error {
 		return err
 	}
 	logf("cargo and rustc resolve from %s", res.Dir)
-	return nil
+
+	info, err := toolchain.Inspect(ctx, r, dir, active)
+	if err != nil {
+		logf("warning: outputs not set: %v", err)
+		return nil
+	}
+	return setOutputs(ctx, client, info)
 }
 
 // setUpCache restores the cache and registers its save for the end of the job,

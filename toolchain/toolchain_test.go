@@ -149,3 +149,49 @@ func TestFile(t *testing.T) {
 	assert.NilError(t, os.WriteFile(filepath.Join(dir, "rust-toolchain"), nil, 0o600))
 	assert.Equal(t, File(dir), filepath.Join(dir, "rust-toolchain"), "rustup prefers rust-toolchain")
 }
+
+// outputRunner answers rustup commands with canned output.
+type outputRunner struct {
+	out map[string]string
+}
+
+func (o outputRunner) Run(context.Context, string, ...string) error { return nil }
+
+func (o outputRunner) Output(_ context.Context, _ string, args ...string) (string, error) {
+	out, ok := o.out[strings.Join(args, " ")]
+	if !ok {
+		return "", errors.New("unexpected rustup " + strings.Join(args, " "))
+	}
+	return out, nil
+}
+
+func TestInspect(t *testing.T) {
+	const name = "stable-x86_64-unknown-linux-gnu"
+	r := outputRunner{out: map[string]string{
+		"run " + name + " rustc -vV":           "rustc 1.83.0 (90b35a623 2024-11-26)\nbinary: rustc\ncommit-hash: 90b35a6239c3d8bdabc530a6a0816f7ff89a0aaf\nrelease: 1.83.0\nLLVM version: 19.1.1\n",
+		"which --toolchain " + name + " rustc": filepath.FromSlash("/home/me/.rustup/toolchains/"+name+"/bin/rustc") + "\n",
+	}}
+	got, err := Inspect(t.Context(), r, t.TempDir(), name)
+	assert.NilError(t, err)
+	assert.DeepEqual(t, got, Info{
+		Name:    name,
+		Version: "1.83.0",
+		Path:    filepath.FromSlash("/home/me/.rustup/toolchains/" + name),
+	})
+}
+
+func TestInspect_ReportsAPrerelease(t *testing.T) {
+	r := outputRunner{out: map[string]string{
+		"run nightly rustc -vV":           "rustc 1.86.0-nightly (abc 2026-01-01)\nrelease: 1.86.0-nightly\n",
+		"which --toolchain nightly rustc": "/tc/nightly/bin/rustc\n",
+	}}
+	got, err := Inspect(t.Context(), r, t.TempDir(), "nightly")
+	assert.NilError(t, err)
+	assert.Equal(t, got.Version, "1.86.0-nightly")
+}
+
+func TestInspect_FailsWithoutARelease(t *testing.T) {
+	r := outputRunner{out: map[string]string{"run stable rustc -vV": "rustc 1.83.0\n"}}
+	_, err := Inspect(t.Context(), r, t.TempDir(), "stable")
+	assert.ErrorContains(t, err, "no release")
+}
